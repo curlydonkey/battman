@@ -42,6 +42,7 @@ import com.example.batterymonitor.data.BatterySample
 import com.example.batterymonitor.data.CurrentUnit
 import com.example.batterymonitor.data.Settings
 import com.example.batterymonitor.data.SignMode
+import com.example.batterymonitor.data.ZebraBattery
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +94,7 @@ fun BatteryScreen(vm: BatteryViewModel = viewModel()) {
                 item { ChartCard(state.history, state.stats.avgW) }
                 item { InfoCard("Live readings", liveRows(s)) }
                 item { InfoCard("Capacity", capacityRows(s)) }
+                s.zebra?.let { z -> item { InfoCard("Zebra battery", zebraRows(z)) } }
                 item { InfoCard("Status", statusRows(s)) }
                 item { InfoCard("This session", sessionRows(state.stats)) }
                 item { InfoCard("Measurement", measurementRows(s)) }
@@ -123,6 +125,36 @@ private fun capacityRows(s: BatterySample) = listOf(
     "Charge cycles" to (s.cycleCount?.toString() ?: NOT_REPORTED),
     "Energy remaining" to (s.energyCounterNwh?.let { String.format(Locale.getDefault(), "%.2f Wh", it / 1e9) } ?: NOT_REPORTED),
 )
+
+private fun zebraRows(z: ZebraBattery): List<Pair<String, String>> {
+    val loc = Locale.getDefault()
+    val wear = z.wearPct?.let { pct ->
+        String.format(loc, "%.0f%% (%d of %d cycles)", pct, z.usageCount, z.decommissionThreshold)
+    } ?: z.usageCount?.let { "$it cycles" } ?: NOT_REPORTED
+    val replace = when (z.decommissioned) {
+        true -> "Replace now"
+        false -> "Not yet"
+        null -> NOT_REPORTED
+    }
+    val made = z.manufactureDate?.let { date ->
+        z.ageYears?.let { String.format(loc, "%s (%.1f years)", date, it) } ?: date
+    } ?: NOT_REPORTED
+    return listOf(
+        "Wear" to wear,
+        "Decommission flag" to replace,
+        "Rated capacity" to formatMah(z.ratedCapacityMah?.toDouble()),
+        "Manufactured" to made,
+        "Part number" to (z.partNumber ?: NOT_REPORTED),
+        "Serial number" to (z.serialNumber ?: NOT_REPORTED),
+        "Lifetime charge (raw)" to (z.baseCumulativeCharge?.let { String.format(loc, "%,d", it) } ?: NOT_REPORTED),
+        "Battery error" to (z.errorStatus?.let { if (it == 0) "None" else "Code $it" } ?: NOT_REPORTED),
+        "Charger" to when (z.invalidCharger) {
+            true -> "Invalid / unsupported"
+            false -> "OK"
+            null -> NOT_REPORTED
+        },
+    )
+}
 
 private fun statusRows(s: BatterySample) = listOf(
     "Status" to statusText(s.status),

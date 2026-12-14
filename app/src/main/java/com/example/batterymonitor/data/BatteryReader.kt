@@ -52,6 +52,7 @@ class BatteryReader(private val context: Context) {
             SignMode.INVERTED -> true
         }
         fun signed(v: Long?) = v?.let { if (invert) -it else it }
+        val zebra = ZebraBattery.from(intent)
 
         return BatterySample(
             timeMs = System.currentTimeMillis(),
@@ -75,9 +76,11 @@ class BatteryReader(private val context: Context) {
             chargeTimeRemainingMs = if (Build.VERSION.SDK_INT >= 28) {
                 batteryManager.computeChargeTimeRemaining().takeIf { it > 0 }
             } else null,
-            designCapacityMah = designCapacityMah,
+            // The manufacturer's rated capacity beats the PowerProfile value read by reflection.
+            designCapacityMah = zebra?.ratedCapacityMah?.toDouble() ?: designCapacityMah,
             unitInUse = unit,
             signInverted = invert,
+            zebra = zebra,
         )
     }
 

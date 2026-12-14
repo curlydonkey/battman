@@ -47,6 +47,8 @@ data class BatterySample(
     val designCapacityMah: Double?,
     val unitInUse: CurrentUnit,
     val signInverted: Boolean,
+    /** Extra fields Zebra devices add to ACTION_BATTERY_CHANGED; null on other devices. */
+    val zebra: ZebraBattery? = null,
 ) {
     /** Instantaneous power in watts: + charging, − discharging. */
     val powerW: Double?
