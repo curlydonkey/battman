@@ -34,6 +34,11 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        // AGP 8.7's lint crashes on SDKs that contain a platform folder like "android-37.0"
+        // (Visual Studio's SDK does). Skip the lint pass that runs as part of release builds.
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {
